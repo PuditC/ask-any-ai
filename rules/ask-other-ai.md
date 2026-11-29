@@ -1,17 +1,3 @@
-# ask-other-ai: the rules block
-
-This file is the source of the block that SETUP.md installs into your agent's global instruction file.
-The block is everything from the heading line `## Asking other AI CLIs` (the line that starts with `## `, right after the `---` divider) to the end of the file. Everything above that `---` divider is instructions for you. Do NOT copy it.
-
-How to build the installed block (agent, read this part only, do not install it):
-
-- Keep the intro, "When to ask", "How to ask" and "Rules".
-- Keep ONLY the backend sections (the `#### id` headings) whose smoke test passed, and drop the section for yourself (never ask yourself).
-- Keep only the shell form that matches the user's shell (bash/zsh or PowerShell). Then remove the shell labels (`bash / zsh:` and `PowerShell:`), so the installed block shows one plain command per backend.
-- Put `<!-- ask-any-ai:start -->` on the line before the block and `<!-- ask-any-ai:end -->` on the line after it.
-
----
-
 ## Asking other AI CLIs
 
 You can get a second opinion from other AI tools by running their official CLIs in headless, read-only mode, reading the answer yourself, and carrying on with your work. The user does not type these commands.

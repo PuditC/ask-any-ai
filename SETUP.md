@@ -4,6 +4,10 @@ You are an AI coding agent (Claude Code, Codex, Antigravity, Copilot CLI, Qwen C
 
 **Talk to the user in the language they write to you in** (the user is probably writing Thai or English). Keep each message short and plain: the user may be a beginner who has never used a terminal. Explain what a step does before you do it.
 
+If you were given this file as a URL, you do not have the repo on disk. Read the other two files from `https://raw.githubusercontent.com/PuditC/ask-any-ai/main/<path>`, that is `rules/ask-other-ai.md` and `docs/backends.md`. The user does not need to download anything.
+
+**The user may have never used a terminal.** Run every command yourself. Never ask the user to open a terminal or type a command. The one exception is the new-window login flow in Step 5, where you open the window for them. Before each step, say in one plain sentence what you are about to do. The user's only jobs are to answer your questions, approve your prompts, and sign in on the browser pages that open.
+
 Hard rules for the whole setup:
 
 - Never skip a consent step. Install software, edit a file, or run a login only after an explicit yes.
@@ -14,11 +18,11 @@ Hard rules for the whole setup:
 
 ## Step 1. Identify yourself and the machine
 
-Work out which agent you are, the operating system, and the shell (bash/zsh or PowerShell). Tell the user in one line. You will not ask yourself later, so remember which backend is you.
+Work out which agent you are, the operating system, and which shell YOUR command tool actually runs (bash/zsh or PowerShell). On Windows this can be either: Claude Code uses Git Bash when Git for Windows is installed and PowerShell otherwise, so check (for example run `echo $PSVersionTable` or `echo $BASH_VERSION`). Use that shell's form everywhere below, including in the block you install. Tell the user in one line. You will not ask yourself later, so remember which backend is you.
 
 ## Step 2. See what is already installed
 
-For every CLI listed in `docs/backends.md`, run its `--version` (for example `codex --version`, `agy --version`, `claude --version`, `gemini --version`, `copilot --version`, `qwen --version`) and also `node -v`. A "command not found" usually means not installed, but a sandboxed shell can have a shorter PATH than the user's own terminal. If a CLI the user expects is reported missing, ask them to run `<cli> --version` in their own terminal before treating it as not installed. Report a short list: installed / not installed.
+For every CLI listed in `docs/backends.md`, run its `--version` (for example `codex --version`, `agy --version`, `claude --version`, `gemini --version`, `copilot --version`, `qwen --version`) and also `node -v`. A "command not found" usually means not installed, but a shell can have a shorter PATH than the user's normal environment. Before treating a CLI as missing, refresh the PATH (see "PATH refresh" under Step 4) and try once more. Do not ask the user to run anything. Report a short list: installed / not installed.
 
 ## Step 3. Ask which accounts the user has
 
@@ -41,16 +45,66 @@ Recommend accordingly:
 
 ## Step 4. Install what is missing (with consent)
 
-For each backend the user wants that is not installed:
+For each backend the user wants that is not installed, prefer the installers that need no Node.js:
 
-1. If the install command uses npm and `node -v` / `npm -v` failed, explain that Node.js is needed, give https://nodejs.org/en/download (LTS), and pause this backend until the user has installed it and opened a new terminal.
-2. Show the official install command for the user's OS from `docs/backends.md` and say what it does.
-3. Ask "Run this now? (yes/no)". Run it only after an explicit yes. If the user says no, skip that backend.
-4. Re-run `--version`. If the command is still not found, the user probably needs to open a new terminal window; tell them so.
+- `claude`, Windows (PowerShell):
+
+  ```
+  irm https://claude.ai/install.ps1 | iex
+  ```
+
+  or `winget install Anthropic.ClaudeCode`. macOS/Linux:
+
+  ```
+  curl -fsSL https://claude.ai/install.sh | bash
+  ```
+
+- `gpt` (Codex), Windows: `winget install --id OpenAI.Codex -e --accept-source-agreements --accept-package-agreements`. macOS: `brew install --cask codex` if Homebrew exists, otherwise `npm install -g @openai/codex` (needs Node.js).
+- `antigravity`, Windows (PowerShell):
+
+  ```
+  irm https://antigravity.google/cli/install.ps1 | iex
+  ```
+
+  macOS/Linux:
+
+  ```
+  curl -fsSL https://antigravity.google/cli/install.sh | bash
+  ```
+
+For `copilot` and `qwen`, use the npm commands in `docs/backends.md`. They need Node.js.
+
+1. Show the exact install command for the user's OS and say in one sentence what it does.
+2. Ask "Run this now? (yes/no)". Run it only after an explicit yes to that exact command. If the user says no, skip that backend.
+3. If the command uses npm and Node.js is missing: on Windows, offer `winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements` as a separate yes/no, and warn the user first that a Windows permission window may pop up and they should click Yes. On a Mac with no Node.js and no Homebrew, the one manual step is that the user downloads and double-clicks the Node.js LTS `.pkg` from https://nodejs.org/en/download, then tells you when done.
+4. Re-run `--version`.
+
+**PATH refresh.** Commands installed while you are running are often not on the PATH of the already-running app or shell. If `--version` says not found after an install, first refresh the PATH yourself and retry:
+
+- PowerShell: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
+- winget portable apps live in `$env:LOCALAPPDATA\Microsoft\WinGet\Links`; add that folder to `$env:Path` if needed.
+- bash on Windows (Git Bash): do not put the refresh inside bash double quotes (bash eats `$env`). Write the refresh line plus the command into a temp `.ps1` file and run `powershell -NoProfile -ExecutionPolicy Bypass -File <that file>`, or call the program by its full path.
+- Your shell state may not carry over between commands, so put the refresh in the SAME command line as the CLI call (for example `<refresh>; codex --version`), in Step 4, 5 and 6. This only changes the PATH of that one command, which is fine; never edit the user's permanent PATH.
+
+Only if it is still not found after the retry, tell the user to quit and reopen the app, open the same folder, and paste the same sentence again. The setup starts over, sees what is already installed, and skips it.
+
+Any installer (winget or the PowerShell install scripts) may pop up a Windows permission window. Warn the user before running it, and tell them to click Yes.
 
 ## Step 5. Login
 
-Logins open a browser and often need interactive input, so do not run them yourself. For each installed backend that needs login, tell the user the exact login command from `docs/backends.md`, ask them to run it in a SEPARATE terminal window, finish the browser sign-in, and tell you when done. Wait for them.
+You run the logins. The user only signs in on the browser page that opens. Say that in one sentence first, then do the flow for each installed backend that is not logged in:
+
+- **`gpt` (Codex):** run `codex login` as a background or long-running command, because it keeps running until the user finishes signing in. It prints "Starting local login server on http://localhost:1455", opens the browser itself, and prints a fallback URL. Tell the user to sign in on the browser page that opened (show the fallback URL if no page opened). When they say they are done, check with `codex login status`. Alternative if the browser flow does not work: `codex login --device-auth` prints a link (https://auth.openai.com/codex/device) and a one-time code that expires in 15 minutes; show both to the user.
+- **`antigravity` (`agy`):** it has no login command; the first sign-in happens inside interactive `agy`. Run the smoke test (Step 6) first. If it fails, returns an empty `response`, or mentions not being logged in (its log says "You are not logged into Antigravity."), open a NEW visible terminal window running `agy` for the user:
+  - Windows: `Start-Process powershell -ArgumentList '-NoExit','-Command','agy'`
+  - macOS: `osascript -e 'tell application "Terminal" to do script "agy"'`
+
+  Then tell the user: "A black window opened. Press Enter to accept the defaults, sign in with Google in the browser, then close that window and tell me." After they confirm, rerun the smoke test.
+- **`claude`:** `claude auth login` (flags: `--console`, `--email`, `--sso`) opens the browser; run it as a long-running command and have the user sign in.
+- **`copilot`:** open a new window as above, running `copilot`; tell the user to type `/login` there and follow the browser page.
+- **`qwen`:** open a new window as above, running `qwen`, and have the user follow its sign-in.
+
+Never read, print or copy any auth file. Wait for the user to say they are done before moving on.
 
 ## Step 6. Smoke test
 
@@ -81,7 +135,12 @@ Use the file for the agent you are:
 
 "~" is the user's home folder (on Windows `$HOME`, for example `C:\Users\<name>`). Create the folder and file if they do not exist.
 
-Build the block from `rules/ask-other-ai.md`, following the instructions at the top of that file: keep only the backends that PASSED, drop the one that is you, and keep only the user's shell form.
+Build the block from `rules/ask-other-ai.md`. The WHOLE file is the block source; there is no header to skip. Edit your copy like this:
+
+- Keep the intro, "When to ask", "How to ask" and "Rules".
+- Keep ONLY the backend sections (the `#### id` headings) whose smoke test passed. Drop the section that is you.
+- Keep only the form for the shell your command tool runs (see Step 1): the matching preamble ("bash / zsh preamble" or "PowerShell preamble") and, under each backend, the matching command. Delete the other form and the label lines (`bash / zsh:`, `PowerShell:`, and the preamble label line), so each backend shows one plain command.
+- Keep the file's existing line endings. If the file is a symlink, edit it normally (that edits the file it points to) and tell the user.
 
 Then:
 
@@ -104,8 +163,9 @@ Note for Antigravity and Gemini CLI: they share `~/.gemini/GEMINI.md`, so one bl
 Tell the user, in their language:
 
 - Which backends are active.
-- Example phrases they can say to you from now on, for example "ask GPT what it thinks of this plan" or "have Gemini and Claude review this code and tell me where they disagree".
+- Example phrases they can say to you from now on, for example "ask GPT what it thinks of this plan" or "have GPT and Gemini review this code and tell me where they disagree" (only name backends that are active, never yourself).
 - That every call uses their own plan or quota, that nested Claude calls can be costly, and that they must not send passwords, keys or customer data.
+- That they must now **quit and reopen the Claude app (or the terminal)** so the newly installed commands are found, then say "ask GPT ..." in a new session.
 - How to remove it: they can just ask you ("remove the ask-any-ai rules"). Or they can delete everything between `<!-- ask-any-ai:start -->` and `<!-- ask-any-ai:end -->` (including those two lines) in the file you edited.
 
 ## Removing it later
