@@ -1,0 +1,9 @@
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+# temp prompt and answer files
+prompt*.txt
+answer*.txt
+answer*.md
+*.answer.txt
