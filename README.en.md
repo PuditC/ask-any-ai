@@ -3,7 +3,7 @@
 Your main AI agent asks other vendors' AI CLIs for a second opinion by itself, reads the answers, and carries on.
 Thai version: [README.md](README.md)
 
-This repo is docs only. There is no program to run. You tell Claude "ask GPT what it thinks of this plan" and it runs the other vendor's CLI headless and read-only, then reports each view plus its own judgment. [SETUP.md](SETUP.md) is written for the AI: **you do not open a terminal, type commands or install Node.js.** Your only jobs are to answer the agent's questions, approve its prompts, and sign in on the browser pages that open.
+The main path uses just the setup guide. Tell your agent “ask Gemini what it thinks of this plan” and it runs the other vendor's CLI headless and read-only, then reports each view plus its own judgment. Your agent follows [SETUP.md](SETUP.md) for you. **You do not open a terminal, type commands or install Node.js.** You answer the agent's questions, approve its prompts, and sign in on the browser pages that open.
 
 ## What you need
 
@@ -82,6 +82,17 @@ curl -fsSL https://antigravity.google/cli/install.sh | bash
 ```
 
 Others (Codex on Mac, Copilot, Qwen) and test status: [docs/backends.md](docs/backends.md); some need Node.js LTS. Then start your agent in a terminal and paste the same sentence as step 3. Or download the repo (ZIP or `git clone https://github.com/PuditC/ask-any-ai.git`), open the agent in that folder and say "Read SETUP.md and set this up for me."
+
+## Optional: CLI
+
+To ask from a terminal, use Node.js 20 or later and sign in to the vendor CLIs you want to ask. Run `doctor` to see which commands are installed and which support read-only questions.
+
+```sh
+npx github:PuditC/ask-any-ai doctor
+git diff | node bin/ask-any-ai.js --to gemini,qwen "Which changes need a closer look?"
+```
+
+The second example sends the unstaged diff from your checkout along with the question. Both entry points accept `--json` for structured results and `--timeout 30000` for a 30-second limit per backend (default 60 seconds). Each backend gets its own answer or error. Exit status 1 means all failed. Input matching common key patterns is blocked unless you pass `--allow-secrets`.
 
 ## Files
 

@@ -1,0 +1,11 @@
+{
+  "name": "ask-any-ai",
+  "version": "0.1.0",
+  "description": "Ask installed command-line assistants for a read-only second opinion.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "ask-any-ai": "bin/ask-any-ai.js" },
+  "files": ["bin", "lib", "docs/backends.md"],
+  "scripts": { "test": "node --test" }
+}
